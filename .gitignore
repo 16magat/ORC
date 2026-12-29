@@ -1,0 +1,13 @@
+# Local data and credentials — never commit real order exports.
+*.csv
+!examples/demo.csv
+*.xlsx
+*.xls
+*.local.json
+.env*
+
+# Development artifacts
+node_modules/
+__pycache__/
+.DS_Store
+*.zip
