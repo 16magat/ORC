@@ -1,15 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-let value, handler, registrations=[],alarms=new Map(),requested=[];
+let value,legacyValue, handler, registrations=[],alarms=new Map(),requested=[];
 const event=()=>({addListener:()=>{}});
 globalThis.chrome={
- storage:{local:{get:async k=>({[k]:value&&structuredClone(value)}),set:async x=>{value=structuredClone(x.riskCheck);},setAccessLevel:async()=>{}}},
+ storage:{local:{get:async k=>({[k]:legacyValue&&structuredClone(legacyValue)}),remove:async()=>{legacyValue=undefined;},setAccessLevel:async()=>{}}},
  permissions:{contains:async()=>true,remove:async()=>true},
  scripting:{getRegisteredContentScripts:async()=>registrations,unregisterContentScripts:async()=>{registrations=[];},registerContentScripts:async x=>{registrations=x;}},
  alarms:{clear:async k=>alarms.delete(k),get:async k=>alarms.get(k),create:async(k,x)=>alarms.set(k,x),onAlarm:event()},
  runtime:{getURL:()=> 'chrome-extension://test/',onInstalled:event(),onStartup:event(),onMessage:{addListener:fn=>{handler=fn;}},openOptionsPage:async()=>{}},
  action:{onClicked:event()}
 };
+// The real IndexedDB transaction/migration is exercised in the browser test.
+globalThis.indexedDB={open(){
+ const req={};queueMicrotask(()=>{req.result={createObjectStore(){},transaction(){
+  const tx={objectStore(){return {
+    get(){return job(()=>structuredClone(value));},
+    put(v){return job(()=>{value=structuredClone(v);});}
+  };}};
+  function job(fn){const r={};queueMicrotask(()=>{r.result=fn();r.onsuccess?.();tx.oncomplete?.();});return r;}
+  return tx;
+ }};req.onupgradeneeded?.();req.onsuccess?.();});return req;
+}};
 await import('../extension/worker.js');
 const opts={url:'chrome-extension://test/settings.html'},valid={url:'https://demo.invalid/admin/objednavky-detail/?id=3'};
 const send=(msg,sender=opts)=>new Promise(resolve=>handler(msg,sender,resolve));

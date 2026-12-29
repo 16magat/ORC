@@ -13,3 +13,18 @@ export function exportSince(link,since){
   u.searchParams.set('updateTimeFrom',parts.year+'-'+parts.month+'-'+parts.day+' '+parts.hour+':'+parts.minute+':'+parts.second);
   return u.href;
 }
+
+// null represents the entire available history, including imported old orders.
+export function historyDays(value,fallback=180){
+  if(value===null||value==='all')return null;
+  const n=Number(value);
+  return Number.isSafeInteger(n)&&n>=1&&n<=365000?n:fallback;
+}
+export function cutoffFor(value,now=Date.now()){
+  return value===null?-Infinity:now-historyDays(value)*days;
+}
+export function syncUrl(link,cutoff,cursor){
+  const u=httpsUrl(link);
+  if(!cursor&&cutoff===-Infinity){u.searchParams.delete('updateTimeFrom');return u.href;}
+  return exportSince(u.href,Math.max(cutoff,cursor?cursor-300000:-Infinity));
+}
