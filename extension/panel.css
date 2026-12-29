@@ -15,3 +15,12 @@
 #orc-panel a{color:#145967;text-decoration:underline}
 .orc-order-badge,#orc-panel .orc-pill{display:inline-block;font:600 11px/1.4 system-ui,sans-serif;padding:3px 7px;border-radius:7px;margin:3px 4px;vertical-align:middle}
 .orc-clear{background:#e2f5e8;color:#216438}.orc-review{background:#fff1cf;color:#865400}.orc-high{background:#fce0e3;color:#932d3a}.orc-unknown{background:#e8eef0;color:#40575e}
+.orc-order-badge{border:0;cursor:pointer;white-space:nowrap;line-height:1.2;padding:2px 6px;margin:1px 5px}
+.orc-order-badge:focus-visible{outline:2px solid #124d56;outline-offset:2px}
+.orc-review{background:#ffcf77;color:#623700}
+#orc-panel .orc-composer{margin:12px 0;border-top:1px solid #c9d6d9;padding-top:10px}
+#orc-panel .orc-composer[hidden],#orc-panel .orc-message-field[hidden]{display:none}
+#orc-panel .orc-composer h3{margin:0 0 8px;font-size:15px}
+#orc-panel .orc-message-field{display:block;font:12px/1.5 system-ui,sans-serif;margin:7px 0}
+#orc-panel .orc-message-field :is(input,select,textarea){display:block;width:100%;border:1px solid #adbfc3;background:#fff;color:#19363c;border-radius:6px;padding:7px;font:14px/1.4 system-ui,sans-serif;box-sizing:border-box}
+#orc-panel .orc-composer .orc-foot{flex-wrap:wrap}
