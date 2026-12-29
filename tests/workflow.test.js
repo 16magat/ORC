@@ -7,11 +7,11 @@ import {prepareMessage,cleanTemplates,defaultTemplates,reasons} from '../extensi
 import {createStore} from '../extension/core/storage.js';
 
 const header='id;code;date;statusName;remark;shopRemark;cashOnDeliveryFlag;paymentForm;email;phone;customerIpAddress;billFullName;billStreet;billHouseNumber;billCity;billZip;billCountryName;deliveryFullName;deliveryStreet;deliveryHouseNumber;deliveryCity;deliveryZip;deliveryCountryName';
-const row='1;T1;2014-12-29;Storno;Vratka;Zákazník zásilku nepřevzal;1;Dobírka;x@example.invalid;600000001;2001:0db8:0:0:0:0:0:1;Jan Test;Testovací;12;Praha;11000;Česká republika;;;;;;';
+const row='1;T1;2014-12-29;Storno;Vratka;Zákazník zásilku nepřevzal;1;Dobírka;x@example.invalid;123000001;2001:0db8:0:0:0:0:0:1;Testovací Osoba A;Testovací;12;Demo Obec A;00000;Česká republika;;;;;;';
 test('unmodified Shoptet CSV headers, optional and additional columns',()=>{
  const o=parseExport(header+';unused\n'+row+';ignored')[0];
  assert.equal(o.payment,'Dobírka');assert.equal(o.cod,true);assert.equal(o.ip,'2001:db8::1');
- assert.equal(o.billing.country,'cz');assert.equal(o.phone,'+420600000001');assert.equal(o.name,'jan test');
+ assert.equal(o.billing.country,'cz');assert.equal(o.phone,'+420123000001');assert.equal(o.name,'testovaci osoba a');
  assert.deepEqual(o.notes,['return','noncollection']);assert.ok(!JSON.stringify(o).includes('Zákazník'));
  const sparse=parseExport('id,code,date,statusName\n2,T2,2000-01-01,Nova')[0];
  assert.equal(sparse.email,'');assert.equal(sparse.ip,'');assert.equal(sparse.total,null);
@@ -99,5 +99,5 @@ test('partial status export preserves omitted contact data, explicit blanks clea
  assert.equal(merged.code,'T1');assert.equal(merged.email,'x@example.invalid');assert.equal(merged.billing.number,'12');
  assert.equal(merged.status,'Doručeno');assert.deepEqual(merged.notes,['return','noncollection']);
  const [cleared]=mergeOrders([merged],parseExport('id,date,statusName,email\n1,2014-12-29,Doručeno,'),-Infinity);
- assert.equal(cleared.email,'');assert.equal(cleared.phone,'+420600000001');
+ assert.equal(cleared.email,'');assert.equal(cleared.phone,'+420123000001');
 });

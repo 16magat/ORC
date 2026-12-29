@@ -22,28 +22,35 @@ globalThis.indexedDB={open(){
  }};req.onupgradeneeded?.();req.onsuccess?.();});return req;
 }};
 await import('../extension/worker.js');
-const opts={url:'chrome-extension://test/settings.html'},valid={url:'https://demo.invalid/admin/objednavky-detail/?id=3'};
+const opts={url:'chrome-extension://test/settings.html'},valid={url:'https://example.invalid/admin/objednavky-detail/?id=3'};
 const send=(msg,sender=opts)=>new Promise(resolve=>handler(msg,sender,resolve));
 const now=new Date().toISOString();
 const header='id,code,date,statusName,email,phone,billFullName\n';
 const data=header+[
-  '1,T1,'+now+',Nevyzvednuto,a@example.invalid,600000001,Jan Test',
-  '2,T2,'+now+',Nevyzvednuto,a@example.invalid,600000001,Jan Test',
-  '3,T3,'+now+',Nova,a@example.invalid,600000001,Jan Test'
+  '1,T1,'+now+',Nevyzvednuto,a@example.invalid,123000001,Testovací Osoba A',
+  '2,T2,'+now+',Nevyzvednuto,a@example.invalid,123000001,Testovací Osoba A',
+  '3,T3,'+now+',Nova,a@example.invalid,123000001,Testovací Osoba A'
 ].join('\n');
 test('worker: local import, authorization, exact result, reset and sync failure retains cursor',async()=>{
-  let r=await send({type:'configure',config:{adminOrigin:'https://demo.invalid',exportUrl:'',rules:{uncollected:['Nevyzvednuto']}}});
+  let r=await send({type:'configure',config:{adminOrigin:'https://example.invalid',exportUrl:'',rules:{uncollected:['Nevyzvednuto']}}});
   assert.equal(r.ok,true);
-  assert.equal(registrations.length,1);assert.equal(registrations[0].matches[0],'https://demo.invalid/admin/*');
+  assert.equal(registrations.length,1);assert.equal(registrations[0].matches[0],'https://example.invalid/admin/*');
   assert.equal((await send({type:'import',csv:data})).count,3);
   assert.equal((await send({type:'order',id:'3'},valid)).assessment.level,'high');
-  assert.equal((await send({type:'order',id:'3'},{url:'https://evil.invalid/admin/'})).error,'Nepřipojený e-shop.');
+  // An absent mapping must not fabricate non-collection or a strong risk result.
+  assert.ok((await send({type:'configure',config:{adminOrigin:'https://example.invalid',exportUrl:'',rules:{uncollected:[]}}})).ok);
+  const unmapped=await send({type:'batch',items:[{id:'3',key:'id:3'}]},valid);
+  assert.equal(unmapped.info.rulesConfigured,false);
+  assert.equal(unmapped.result['id:3'].level,'clear');
+  assert.equal(unmapped.result['id:3'].strong,0);
+  assert.equal(unmapped.result['id:3'].sufficient,true);
+  assert.equal((await send({type:'order',id:'3'},{url:'https://other.example.invalid/admin/'})).error,'Nepřipojený e-shop.');
   assert.equal((await send({type:'config'},valid)).error,'Neznámá operace.');
-  assert.ok((await send({type:'configure',config:{adminOrigin:'https://other.invalid'}})).error);
+  assert.ok((await send({type:'configure',config:{adminOrigin:'https://other.example.invalid'}})).error);
   globalThis.fetch=async (url,opts)=>{
     requested.push({url,opts});return new Response(data,{status:200});
   };
-  r=await send({type:'configure',config:{adminOrigin:'https://demo.invalid',exportUrl:'https://demo.invalid/action/export?hash=TEST',rules:{uncollected:['Nevyzvednuto']}}});
+  r=await send({type:'configure',config:{adminOrigin:'https://example.invalid',exportUrl:'https://example.invalid/action/export?hash=TEST',rules:{uncollected:['Nevyzvednuto']}}});
   assert.ok(r.ok);
   r=await send({type:'sync'});assert.equal(r.ok,true);assert.ok(value.cursor);
   const old=value.cursor;assert.equal(requested[0].opts.credentials,'omit');

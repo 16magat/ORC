@@ -42,11 +42,13 @@
     const addr=p=>({street:read([p+'Street']),house:read([p+'HouseNumber']),city:read([p+'City']),zip:read([p+'Zip']),country:read([p+'CountryCode'])});
     return {ip:read(['customerIpAddress']),email:read(['email','customerEmail','orderEmail','billEmail']),phone:read(['phone','customerPhone','billPhone']),name:read(['deliveryFullName','billFullName','fullName']),billing:addr('bill'),shipping:addr('delivery')};
   }
-  const isList=()=>/^\/admin\/(?:objednavky|orders?)\/?$/i.test(location.pathname);
+  const isList=()=>/^\/admin\/(?:prehled-objednavek|objednavky|orders?)\/?$/i.test(location.pathname);
   function badge(level,stats,sufficient=true,count=0){
     if(level==='high')return {cls:'orc-high',text:'Vyšší riziko'};
     if(level==='review')return {cls:'orc-review',text:'Prověřit'};
-    if(!sufficient||stats?.count===0||stats?.isStale||!stats?.rulesConfigured)return {cls:'orc-unknown',text:'Nedostatek údajů'};
+    if(!sufficient||!stats?.count||stats.isStale)return {cls:'orc-unknown',text:'Nedostatek údajů'};
+    // Without mapped delivery outcomes, absence of warnings is not a verified clear result.
+    if(!stats.rulesConfigured)return {cls:'orc-unknown',text:count?'Shody bez varování':'Bez zjištěných shod'};
     return {cls:'orc-clear',text:count?'Bez rizikových shod':'Bez zjištěných shod'};
   }
   let selectedOrder=null,composeSeq=0;
@@ -157,6 +159,7 @@
       if(!candidates.length)return;
       const response=await send({type:'batch',items:candidates.map(({id,code,key})=>({id,code,key}))});
       if(!response.result||location.href!==path||!isList())return;
+      renderInfo(response.info);
       for(const c of candidates){
         let el=c.row.querySelector('.orc-order-badge');const r=response.result[c.key];
         const b=r?badge(r.level,response.info,r.sufficient!==false,r.count):{cls:'orc-unknown',text:'Čeká na export'};

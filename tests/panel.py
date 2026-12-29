@@ -5,7 +5,11 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 LIST="""<!doctype html><meta charset=utf-8><h1>Testovací administrace</h1>
 <table><tr><td><a href="/admin/objednavky-detail/?id=3">DEMO-003</a></td></tr>
-<tr><td><a href="/admin/objednavky-detail/?id=4">DEMO-004</a></td></tr></table>"""
+<tr><td><a href="/admin/objednavky-detail/?id=4">DEMO-004</a></td></tr>
+<tr><td><a href="/admin/objednavky-detail/?id=5">DEMO-005</a></td></tr>
+<tr><td><a href="/admin/objednavky-detail/?id=6">DEMO-006</a></td></tr>
+<tr><td><a href="/admin/objednavky-detail/?id=7">DEMO-007</a></td></tr>
+<tr><td><a href="/admin/objednavky-detail/?id=8">DEMO-008</a></td></tr></table>"""
 DETAIL="""<!doctype html><meta charset=utf-8><h1>DEMO-003</h1>
 <table id="products"><tr><td><a href="/admin/objednavky-detail/?id=4">Produkt-123</a></td><td>1 500 Kč</td></tr>
 <tr><td><a href="/admin/objednavky-detail/?id=5">Platba-ABC</a></td><td>Dobírka</td></tr></table>
@@ -33,9 +37,9 @@ with sync_playwright() as pw:
     page.on("pageerror",lambda e: errors.append(str(e)))
     # Mock browser messaging only; message generation is the real module.
     page.add_init_script("""Object.defineProperty(window,'chrome',{value:{runtime:{sendMessage:async msg=>{
-      const info={count:4,lastSync:Date.now(),isStale:false,rulesConfigured:!window.noRules};
+      const info={count:window.emptyHistory?0:6,lastSync:Date.now(),isStale:!!window.staleHistory,rulesConfigured:!window.noRules};
       if(msg.type==='summary')return info;
-      if(msg.type==='batch')return {info,result:{'id:3':{level:'high',count:2,strong:2},'id:4':{level:'clear',count:0,sufficient:true}}};
+      if(msg.type==='batch')return {info,result:{'id:3':{level:window.noRules?'review':'high',count:2,strong:window.noRules?0:2},'id:4':{level:'clear',count:0,sufficient:true},'id:5':{level:'clear',count:0,sufficient:false},'id:6':{level:'review',count:1,sufficient:true},'id:7':{level:'clear',count:1,sufficient:true}}};
       if(msg.type==='order'&&msg.id==='3')return {found:true,info,code:'DEMO-003',id:'3',customerName:'Test',total:1500,currency:'CZK',assessment:{level:'high',count:2,strong:2,successful:0,matches:[{id:'1',code:'DEMO-001',status:'Nevyzvednuto',confidence:'strong',reasons:['Stejný e-mail'],notes:['Poznámka: nepřevzatá zásilka']},{id:'2',code:'DEMO-002',status:'Nevyzvednuto',confidence:'strong',reasons:['Stejný telefon']}]}};
       if(msg.type==='message'){const m=await import('/extension/core/messages.js');try{return m.prepareMessage(msg.input)}catch(e){return {error:e.message}}}
       if(msg.type==='order')return {found:false,info};
@@ -45,17 +49,35 @@ with sync_playwright() as pw:
         page.goto("https://example.invalid"+path)
         page.add_style_tag(path=str(ROOT/"extension/panel.css"))
         page.add_script_tag(path=str(ROOT/"extension/panel.js"))
-    load("/admin/objednavky/")
-    page.get_by_text("Vyšší riziko",exact=True).wait_for()
-    assert page.get_by_text("Bez zjištěných shod",exact=True).is_visible()
-    assert page.locator(".orc-order-badge").count()==2
+    # Both legacy and standard Shoptet order-list routes, with pagination parameters.
+    for path in ("/admin/objednavky/", "/admin/prehled-objednavek/?page=2"):
+        load(path)
+        page.get_by_text("Vyšší riziko",exact=True).wait_for()
+        assert page.locator(".orc-order-badge").count()==6
+        assert page.locator("tr").nth(1).locator(".orc-clear").inner_text()=="Bez zjištěných shod"
+        assert page.locator("tr").nth(2).locator(".orc-unknown").inner_text()=="Nedostatek údajů"
+        assert page.locator("tr").nth(3).locator(".orc-review").inner_text()=="Prověřit"
+        assert page.locator("tr").nth(4).locator(".orc-clear").inner_text()=="Bez rizikových shod"
+        assert page.locator("tr").nth(5).locator(".orc-unknown").inner_text()=="Čeká na export"
     page.locator(".orc-order-badge").first.click()
     assert page.locator("#orc-panel .orc-pill").inner_text()=="Vyšší riziko"
     assert page.get_by_text("DEMO-001").is_visible()
     page.evaluate("window.noRules=true; document.body.append(document.createElement('span'));")
-    page.get_by_text("Nedostatek údajů",exact=True).wait_for()
-    assert page.get_by_text("Nastavit stavy",exact=True).count()==0
-    assert page.locator(".orc-order-badge").count()==2
+    page.get_by_text("Shody bez varování",exact=True).wait_for()
+    assert page.locator("tr").nth(1).locator(".orc-unknown").inner_text()=="Bez zjištěných shod"
+    assert page.locator("tr").nth(2).locator(".orc-unknown").inner_text()=="Nedostatek údajů"
+    assert page.locator("tr").nth(3).locator(".orc-review").inner_text()=="Prověřit"
+    assert page.locator(".orc-order-badge.orc-clear").count()==0
+    assert page.locator(".orc-order-badge").count()==6
+    assert page.locator("#orc-panel .orc-meta").first.inner_text().count("Nastavte stav nevyzvednutých zásilek.")==1
+    assert page.locator(".orc-order-badge").filter(has_text="Nastavit stavy").count()==0
+    assert page.locator(".orc-order-badge").filter(has_text="Nedostatek údajů").count()==1
+    # Truly stale or empty history is still insufficient.
+    for flag in ("staleHistory","emptyHistory"):
+        page.evaluate(f"window.{flag}=true; document.body.append(document.createElement('span'));")
+        page.wait_for_function("document.querySelectorAll('tr')[1].querySelector('.orc-order-badge').textContent==='Nedostatek údajů'")
+        page.evaluate(f"window.{flag}=false; document.body.append(document.createElement('span'));")
+        page.get_by_text("Shody bez varování",exact=True).wait_for()
     load("/admin/objednavky-detail/?id=3")
     assert page.locator("#orc-panel .orc-pill").inner_text()=="Vyšší riziko"
     assert page.locator(".orc-order-badge").count()==0
@@ -88,7 +110,7 @@ with sync_playwright() as pw:
     page.set_viewport_size({"width":390,"height":844})
     assert page.locator("#orc-panel").bounding_box()["width"]<=390
     assert not errors,errors
-    print("PASS synthetic admin badges, no product badges, clickable lookup, message form/SMS/edit/copy and mobile",flush=True)
+    print("PASS both synthetic order-list routes, neutral incomplete-status badges, stale/empty history, no product badges, clickable lookup, messages and mobile",flush=True)
     context.close()
 
     # Real IDB and real worker logic in a synthetic origin. Only Chrome APIs/transport mocked.

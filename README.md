@@ -3,18 +3,18 @@ Version 0.1.1 — local Chrome extension prototype (development branch).
 
 A small, read-only order-history assistant for Shoptet merchants. It compares current orders with earlier orders from the **same shop**, reports the matching fields, and helps a human decide whether to contact a buyer before dispatching a COD parcel.
 
-> This is an early developer preview, not an official Shoptet addon. The manual CSV import and order-list badges have been observed working in desktop Chrome on one authorised Shoptet shop. Automatic export synchronisation, the detail-page extraction path and compatibility with other shop configurations still require live testing. No customer data or credentials are included.
+> This is an early developer preview, not an official Shoptet addon. Automated checks use synthetic order histories and simulated administration pages. Live automatic export synchronisation, detail-page extraction and shop configuration compatibility still require validation. No customer data or credentials are included.
 
 ## Installation (developer preview)
 
 1. Unzip the archive.
 2. Open `chrome://extensions` in desktop Chrome. Enable Developer mode, select **Load unpacked**, and choose the **extension** directory (not the ZIP).
-3. Click the extension icon. Enter your own HTTPS administration URL, for example `https://your-shop.example/admin/`. Approve access only to the configured site/export domains.
+3. Click the extension icon. Enter your own HTTPS administration URL, for example `https://example.invalid/admin/`. Approve access only to the configured site/export domains.
 4. Save the settings and reload the existing administration tab. The extension adds a small panel at the bottom right and badges beside recognised order links.
 5. Configure the exact statuses of your shop. Use only a verified delivery outcome for **Nevyzvednuté / vrácené po odeslání**. Normal cancellations and returns after a legitimate collection are not proof of non-collection.
 6. Import a CSV or connect a permanent export URL as described below.
 
-For a local test, use `examples/demo.csv`, set the uncollected status to `Nevyzvednuto` and look up `DEMO-003` and `DEMO-004`. The sample dates are December 2026; if the sample is outside the configured lookback, adjust the dates in a local copy. The data are fictitious.
+For a local test, use `examples/demo.csv`, set the uncollected status to `Nevyzvednuto` and look up `DEMO-003` and `DEMO-004`. The sample dates are December 2026; if the sample is outside the configured lookback, adjust the dates in a local copy. The data are fictitious; example.invalid addresses, fabricated names/locations and synthetic phone numbers are only for testing.
 
 ## Connecting an export
 
@@ -53,7 +53,7 @@ The parser accepts the standard Shoptet headers directly; no renaming is needed.
 - Internal/customer notes are normalised locally (case and diacritics ignored) and reduced to compact evidence categories. Explicit non-collection phrases, returned-to-sender, repeated cancellations, prepayment notes and configurable phrases may prompt review when corroborated by another matching field. Generic `Storno`/`Vratka`, complaints, pre-dispatch cancellations, return after collection, and obvious negations are not non-collection evidence. Free-text analysis is heuristic, so human verification is required; custom phrases apply on the next import/update. Raw note bodies are not retained.
 - Evidence of strong matching with at least two distinct prior orders explicitly marked uncollected: higher risk. A cancellation is a reason for review only, not a confirmed uncollected delivery. Successful deliveries are shown for balance.
 - The current order is excluded, as are future orders. No predicted probability or automatic denial. If the source is stale or no uncollected statuses are configured, a clear result is not presented as definitive.
-- List indicators are clickable and appear only on recognised order-list paths/rows. The detail page contains one review panel, not badges in product or price tables. Orange **Prověřit** and red **Vyšší riziko** are explained by matching evidence; **Čeká na export** and **Nedostatek údajů** are neutral. A missing outcome-status mapping is shown once in the panel, not as a repeated status-setting badge.
+- List indicators are clickable and appear only on recognised order-list paths/rows, including the standard Shoptet `/admin/prehled-objednavek/` route. The detail page contains one review panel, not badges in product or price tables. Orange **Prověřit** and red **Vyšší riziko** are explained by matching evidence; **Čeká na export** and **Nedostatek údajů** are neutral. A missing outcome-status mapping is shown once in the panel. With sufficient current history, **Bez zjištěných shod** (no matches) or **Shody bez varování** (matches without warnings) stays neutral rather than falsely positive; **Nedostatek údajů** is reserved for genuinely insufficient or stale data.
 - A newly opened detail page can compare visible order fields against cached history. Actual field names in Shoptet must be verified before depending on this instant path. If not recognised or not in history, refresh the export or enter the order number in the in-page panel. Orders not yet available are labelled as waiting for export, not low risk.
 
 ## Customer messages
