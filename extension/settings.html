@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Risk Check · Nastavení</title><link rel="stylesheet" href="settings.css"></head>
+<body><main>
+<header><div class="mark">RC</div><div><h1>Order Risk Check</h1><p>Lokální kontrola objednávek · Shoptet</p></div></header>
+<section class="card"><h2>Připojení e-shopu</h2>
+<form id="settings">
+<label>Adresa administrace<input id="admin" type="url" required placeholder="https://vas-obchod.cz/admin/"></label>
+<label>Odkaz na CSV export (volitelný)<input id="export" type="password" placeholder="https://…"><span class="hint">Použijte vlastní zabezpečený odkaz na export „Jen nové nebo změněné objednávky“. Bez odkazu lze importovat CSV ručně.</span></label>
+<div class="two"><label>Historie (dnů)<input id="days" type="number" min="30" max="365" value="180" required></label><label>Synchronizace (min)<input id="minutes" type="number" min="5" max="60" value="5" required></label></div>
+<h3>Stavy objednávek</h3><p class="hint">Každý stav zadejte na nový řádek přesně podle nastavení e-shopu. Samotné storno neznamená nevyzvednutou zásilku.</p>
+<label>Nevyzvednuté / vrácené po odeslání<textarea id="uncollected" rows="3" placeholder="Např. Nevyzvednuto"></textarea></label>
+<div class="two"><label>Stornované / k prověření<textarea id="cancelled" rows="3">Stornována
+Storno</textarea></label><label>Úspěšně doručené<textarea id="successful" rows="3" placeholder="Např. Doručeno"></textarea></label></div>
+<button type="submit" class="primary">Připojit a uložit</button>
+</form></section>
+<section class="card"><h2>Historie objednávek</h2><p id="stats" class="hint">Načítání…</p>
+<div class="actions"><button id="sync">Synchronizovat</button><label class="file">Importovat CSV<input id="csv" type="file" accept=".csv,text/csv,text/plain"></label></div>
+<p class="hint">První nahrání může trvat déle. Data zůstávají v tomto profilu prohlížeče. Záznamy se po nastavené době mažou při obnově historie.</p></section>
+<section class="card"><h2>Soukromí</h2><p class="hint">Rozšíření nemění objednávky ani nepoužívá externí analytiku. Každý profil podporuje jeden e-shop. Odpojení odstraní uloženou historii i přístupové oprávnění.</p><button id="reset" class="danger">Odpojit a vymazat data</button></section>
+<p id="status" role="status" aria-live="polite"></p>
+</main><script type="module" src="settings.js"></script></body></html>

@@ -1,0 +1,5 @@
+id;code;date;statusName;email;phone;billFullName;billStreet;billCity;billZip;billCountryCode;deliveryFullName;deliveryStreet;deliveryCity;deliveryZip;deliveryCountryCode;paymentMethod
+1;DEMO-001;2026-12-05;Nevyzvednuto;demo@example.invalid;+420600000001;Jan Ukázka;Testovací 12;Praha;11000;CZ;Jan Ukázka;Testovací 12;Praha;11000;CZ;Dobírka
+2;DEMO-002;2026-12-10;Nevyzvednuto;demo@example.invalid;+420600000001;Jan Ukázka;Testovací 12;Praha;11000;CZ;Jan Ukázka;Testovací 12;Praha;11000;CZ;Dobírka
+3;DEMO-003;2026-12-29;Nová;demo@example.invalid;+420600000001;Jan Ukázka;Testovací 14;Praha;11000;CZ;Jan Ukázka;Testovací 14;Praha;11000;CZ;Dobírka
+4;DEMO-004;2026-12-29;Nová;other@example.invalid;+420600000002;Anna Ukázka;Jiná 2;Brno;60200;CZ;Anna Ukázka;Jiná 2;Brno;60200;CZ;Dobírka

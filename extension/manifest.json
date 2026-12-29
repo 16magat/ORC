@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Order Risk Check for Shoptet",
+  "version": "0.1.0",
+  "description": "Lokální kontrola podobných objednávek před expedicí.",
+  "permissions": ["storage", "alarms", "scripting", "activeTab"],
+  "optional_host_permissions": ["https://*/*"],
+  "background": {"service_worker": "worker.js", "type": "module"},
+  "action": {"default_title": "Order Risk Check"},
+  "options_page": "settings.html"
+}
